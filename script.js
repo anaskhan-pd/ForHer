@@ -8,6 +8,87 @@
     document.documentElement.style.scrollBehavior = "auto";
   }
 
+  /* Desktop: soft fade vs intersection. Mobile: one focused section (sharp), rest faded + blurred */
+  const scrollSections = Array.from(document.querySelectorAll("main > .section"));
+  const mqMobile = window.matchMedia?.("(max-width: 719px)");
+  let desktopFadeObserver = null;
+  let mobileScrollRaf = 0;
+
+  const resetSectionPresentation = () => {
+    desktopFadeObserver?.disconnect();
+    desktopFadeObserver = null;
+    window.removeEventListener("scroll", onMobileScroll);
+    window.removeEventListener("resize", pickFocusedSection);
+    for (const el of scrollSections) {
+      el.style.removeProperty("opacity");
+      el.classList.remove("section-is-focused");
+    }
+  };
+
+  const pickFocusedSection = () => {
+    if (!scrollSections.length) return;
+    const mid = window.innerHeight * 0.42;
+    let best = null;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    for (const el of scrollSections) {
+      const r = el.getBoundingClientRect();
+      const center = r.top + r.height / 2;
+      const visibleH = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+      const ratio = visibleH / Math.max(1, r.height);
+      const dist = Math.abs(center - mid);
+      const score = ratio * 140 - dist * 0.12;
+      if (score > bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    }
+    const chosen = best ?? scrollSections[0];
+    for (const el of scrollSections) {
+      el.classList.toggle("section-is-focused", el === chosen);
+    }
+  };
+
+  const onMobileScroll = () => {
+    if (mobileScrollRaf) return;
+    mobileScrollRaf = window.requestAnimationFrame(() => {
+      mobileScrollRaf = 0;
+      pickFocusedSection();
+    });
+  };
+
+  const setupSectionPresentation = () => {
+    resetSectionPresentation();
+
+    if (prefersReducedMotion || !scrollSections.length) return;
+
+    const isMobile = !!mqMobile?.matches;
+
+    if (isMobile) {
+      pickFocusedSection();
+      window.addEventListener("scroll", onMobileScroll, { passive: true });
+      window.addEventListener("resize", pickFocusedSection, { passive: true });
+      return;
+    }
+
+    if (!("IntersectionObserver" in window)) return;
+
+    const thresholds = Array.from({ length: 33 }, (_, i) => i / 32);
+    desktopFadeObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const t = entry.intersectionRatio;
+          const opacity = 0.38 + 0.62 * t;
+          entry.target.style.opacity = String(opacity);
+        }
+      },
+      { root: null, threshold: thresholds, rootMargin: "-10% 0px -10% 0px" },
+    );
+    for (const el of scrollSections) desktopFadeObserver.observe(el);
+  };
+
+  setupSectionPresentation();
+  mqMobile?.addEventListener?.("change", setupSectionPresentation);
+
   // Soft scroll reveals
   const revealEls = Array.from(document.querySelectorAll(".reveal"));
   if (!prefersReducedMotion && "IntersectionObserver" in window) {
