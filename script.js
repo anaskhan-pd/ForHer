@@ -14,6 +14,15 @@
   let desktopFadeObserver = null;
   let mobileScrollRaf = 0;
 
+  const focusSectionForInteraction = (sectionEl) => {
+    if (!sectionEl) return;
+    if (!mqMobile?.matches) return;
+    for (const el of scrollSections) {
+      el.classList.remove("section-is-focused");
+    }
+    sectionEl.classList.add("section-is-focused");
+  };
+
   const resetSectionPresentation = () => {
     desktopFadeObserver?.disconnect();
     desktopFadeObserver = null;
@@ -112,18 +121,25 @@
   const startBtn = document.getElementById("startBtn");
   const nextSection = document.getElementById("beginning");
 
-  let envelopeOpened = false;
-  const openEnvelope = () => {
-    if (!envelope || envelopeOpened) return;
-    envelopeOpened = true;
+  let envelopeAnimating = false;
+  let startRevealTimeout = null;
 
+  const openEnvelope = () => {
+    if (!envelope || envelopeAnimating) return;
+    envelopeAnimating = true;
+    focusSectionForInteraction(envelope.closest("section"));
+    envelope.classList.remove("is-closing");
     envelope.classList.add("is-open");
     envelope.setAttribute("aria-label", "Letter opened");
 
     if (startBtn) {
+      if (startRevealTimeout) window.clearTimeout(startRevealTimeout);
       startBtn.hidden = false;
+
       const revealDelayMs = prefersReducedMotion ? 0 : 2850;
-      window.setTimeout(() => {
+      startRevealTimeout = window.setTimeout(() => {
+        if (!startBtn) return;
+        if (prefersReducedMotion) return;
         startBtn.animate?.(
           [
             { opacity: 0, transform: "translateY(6px)" },
@@ -133,13 +149,45 @@
         );
       }, revealDelayMs);
     }
+
+    const openLockMs = prefersReducedMotion ? 0 : 3200;
+    window.setTimeout(() => {
+      envelopeAnimating = false;
+    }, openLockMs);
   };
 
-  envelope?.addEventListener("click", openEnvelope);
+  const closeEnvelope = () => {
+    if (!envelope || envelopeAnimating) return;
+    envelopeAnimating = true;
+
+    envelope.classList.add("is-closing");
+    // Keep .is-open during the close animation so the transforms start smoothly.
+    envelope.setAttribute("aria-label", "Letter closed");
+
+    if (startBtn) {
+      if (startRevealTimeout) window.clearTimeout(startRevealTimeout);
+      startBtn.hidden = true;
+    }
+
+    const closeLockMs = prefersReducedMotion ? 0 : 1050;
+    window.setTimeout(() => {
+      envelope.classList.remove("is-open");
+      envelope.classList.remove("is-closing");
+      envelopeAnimating = false;
+    }, closeLockMs);
+  };
+
+  const toggleEnvelope = () => {
+    const isOpen = envelope?.classList.contains("is-open") && !envelope.classList.contains("is-closing");
+    if (isOpen) closeEnvelope();
+    else openEnvelope();
+  };
+
+  envelope?.addEventListener("click", toggleEnvelope);
   envelope?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      openEnvelope();
+      toggleEnvelope();
     }
   });
 
@@ -149,43 +197,214 @@
 
   // Memory box + greeting card flips
   const memoryBox = document.getElementById("memoryBox");
-  const memoryCards = document.getElementById("memoryCards");
+  const cardsStage = document.getElementById("cardsStage");
+  const memoryCards = document.getElementById("cardsDesk");
+  const memorySubtitle = memoryBox?.querySelector(".memory-box-caption-subtitle");
 
-  memoryBox?.addEventListener("click", () => {
+  // Build cards from your assets: card1.png ... card13.png
+  const cardCount = 13;
+  let memoryState = "closed"; // closed | opening | open | closing
+
+  const ensureCards = () => {
+    if (!memoryCards) return;
+    if (memoryCards.children.length) return; // already built
+
+    const frag = document.createDocumentFragment();
+    for (let i = 1; i <= cardCount; i++) {
+      const card = document.createElement("div");
+      card.className = "drag-card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "img");
+      card.setAttribute("aria-label", `Memory card ${i}`);
+      card.dataset.cardIndex = String(i);
+      card.dataset.tx = "0";
+      card.dataset.ty = "0";
+      card.style.setProperty("--dx", "0px");
+      card.style.setProperty("--dy", "0px");
+
+      const img = document.createElement("img");
+      img.src = `./assets/card${i}.png`;
+      img.alt = "";
+      img.loading = "eager";
+
+      card.appendChild(img);
+      frag.appendChild(card);
+    }
+    memoryCards.appendChild(frag);
+  };
+
+  ensureCards();
+
+  // Drag the stacked cards freely using CSS transforms.
+  let dragSetup = false;
+  const dragState = {
+    el: null,
+    startX: 0,
+    startY: 0,
+    baseTx: 0,
+    baseTy: 0,
+    rafId: 0,
+    nextTx: 0,
+    nextTy: 0,
+  };
+
+  let zIndexTop = 10;
+
+  const resetAllTransforms = () => {
+    if (!memoryCards) return;
+    const cards = Array.from(memoryCards.querySelectorAll(".drag-card"));
+    for (const card of cards) {
+      card.dataset.tx = "0";
+      card.dataset.ty = "0";
+      card.style.setProperty("--dx", "0px");
+      card.style.setProperty("--dy", "0px");
+      card.classList.remove("dragging");
+      card.style.zIndex = "1";
+    }
+    zIndexTop = 10;
+  };
+
+  const applyDragTransform = () => {
+    if (!dragState.el) return;
+    dragState.el.dataset.tx = String(dragState.nextTx);
+    dragState.el.dataset.ty = String(dragState.nextTy);
+    dragState.el.style.setProperty("--dx", `${dragState.nextTx}px`);
+    dragState.el.style.setProperty("--dy", `${dragState.nextTy}px`);
+  };
+
+  const setupDrag = () => {
+    if (dragSetup) return;
+    if (!memoryCards) return;
+
+    memoryCards.addEventListener("pointerdown", (e) => {
+      const target = e.target;
+      const card = target instanceof Element ? target.closest(".drag-card") : null;
+      if (!card) return;
+
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      focusSectionForInteraction(memoryBox.closest("section"));
+
+      dragState.el = card;
+      dragState.startX = e.clientX;
+      dragState.startY = e.clientY;
+      dragState.baseTx = parseFloat(card.dataset.tx || "0");
+      dragState.baseTy = parseFloat(card.dataset.ty || "0");
+      dragState.nextTx = dragState.baseTx;
+      dragState.nextTy = dragState.baseTy;
+
+      card.setPointerCapture(e.pointerId);
+      card.classList.add("dragging");
+      zIndexTop += 1;
+      card.style.zIndex = String(zIndexTop);
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragState.el) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      dragState.nextTx = dragState.baseTx + dx;
+      dragState.nextTy = dragState.baseTy + dy;
+      if (dragState.rafId) return;
+      dragState.rafId = window.requestAnimationFrame(() => {
+        dragState.rafId = 0;
+        applyDragTransform();
+      });
+    });
+
+    const endDrag = () => {
+      if (!dragState.el) return;
+      dragState.el.classList.remove("dragging");
+      dragState.el = null;
+    };
+
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    dragSetup = true;
+  };
+
+  // Reset cards to original stacked positions
+  const resetBtn = document.getElementById("resetCardsBtn");
+  resetBtn?.addEventListener("click", () => {
+    focusSectionForInteraction(memoryBox.closest("section"));
+    resetAllTransforms();
+  });
+
+  const openMemoryBox = () => {
     if (!memoryBox || !memoryCards) return;
-    const isOpen = memoryBox.getAttribute("aria-expanded") === "true";
-    memoryBox.setAttribute("aria-expanded", String(!isOpen));
-    memoryCards.hidden = isOpen;
+    if (memoryBox.getAttribute("aria-expanded") === "true") return;
 
-    if (!isOpen) {
-      // Reset cards when opening for a clean first impression
-      for (const c of memoryCards.querySelectorAll(".gcard.is-open")) {
-        c.classList.remove("is-open");
-      }
-      memoryCards.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest" });
+    if (cardsStage) cardsStage.hidden = false;
+
+    memoryState = "opening";
+    const section = memoryBox.closest("section");
+    // Make sure the section is fully visible (override scroll fade/blur).
+    if (section) {
+      section.style.opacity = "1";
+      section.style.filter = "none";
+      section.style.pointerEvents = "auto";
+      section.style.zIndex = "10";
+    }
+    memoryBox.setAttribute("aria-expanded", "true");
+    if (memorySubtitle) memorySubtitle.textContent = "Drag the cards";
+    setupDrag();
+    memoryBox.classList.add("is-open");
+
+    // Fresh z-index stacking order when re-opening
+    zIndexTop = 10;
+    for (const card of memoryCards?.querySelectorAll(".drag-card") || []) {
+      card.style.zIndex = "1";
+    }
+
+    cardsStage?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+    memoryState = "open";
+    return;
+  };
+
+  const closeMemoryBox = () => {
+    if (!memoryBox || !memoryCards) return;
+    if (memoryBox.getAttribute("aria-expanded") !== "true") return;
+
+    const section = memoryBox.closest("section");
+    if (section) {
+      section.style.opacity = "";
+      section.style.filter = "";
+      section.style.pointerEvents = "";
+      section.style.zIndex = "";
+    }
+
+    if (cardsStage) cardsStage.hidden = true;
+    resetAllTransforms();
+    zIndexTop = 10;
+    memoryBox.setAttribute("aria-expanded", "false");
+    if (memorySubtitle) memorySubtitle.textContent = "Tap to open";
+    memoryState = "closed";
+    memoryBox.classList.remove("is-open");
+    return;
+  };
+
+  const toggleMemoryBox = () => {
+    const isExpanded = memoryBox?.getAttribute("aria-expanded") === "true";
+    if (isExpanded) closeMemoryBox();
+    else openMemoryBox();
+  };
+
+  // Ensure the section becomes interactable/visible on mobile
+  memoryBox?.addEventListener("click", () => {
+    focusSectionForInteraction(memoryBox.closest("section"));
+  });
+
+  memoryBox?.addEventListener("click", () => toggleMemoryBox());
+  memoryBox?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      focusSectionForInteraction(memoryBox.closest("section"));
+      toggleMemoryBox();
     }
   });
 
-  if (memoryCards) {
-    memoryCards.addEventListener("click", (e) => {
-      const target = e.target;
-      if (!(target instanceof Element)) return;
-      const card = target.closest(".gcard");
-      if (!(card instanceof HTMLButtonElement)) return;
-      card.classList.toggle("is-open");
-    });
-
-    memoryCards.addEventListener("keydown", (e) => {
-      const target = e.target;
-      if (!(target instanceof Element)) return;
-      const card = target.closest(".gcard");
-      if (!(card instanceof HTMLButtonElement)) return;
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        card.classList.toggle("is-open");
-      }
-    });
-  }
+  // Note: old flip logic removed in favor of drag-and-drop cards.
 
   const form = document.getElementById("noteForm");
   const input = document.getElementById("noteInput");

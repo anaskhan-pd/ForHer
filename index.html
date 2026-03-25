@@ -54,6 +54,8 @@
                   </span>
                 </span>
               </span>
+
+              <span class="envelope-stamp" aria-hidden="true">Love</span>
             </button>
 
             <button id="startBtn" class="button start-button" type="button" hidden>
@@ -84,67 +86,24 @@
       <section id="cards" class="section">
         <div class="container section-inner">
           <h2>Memory cards</h2>
-          <p>Tap the memory box, then open each card.</p>
+          <p>Tap the memory box, then drag the cards to arrange them.</p>
 
           <div class="memory-area">
             <button id="memoryBox" class="memory-box" type="button" aria-expanded="false">
-              <span class="memory-box-top" aria-hidden="true"></span>
-              <span class="memory-box-front" aria-hidden="true"></span>
-              <span class="memory-box-label">
-                <span class="memory-box-title">Memory Box</span>
-                <span class="memory-box-subtitle muted">Click to open</span>
+              <img class="memory-box-img" src="./assets/Box.png" alt="Memory box" />
+              <span class="memory-box-caption">
+                <span class="memory-box-caption-title">Memory Box</span>
+                <span class="memory-box-caption-subtitle muted">Tap to open</span>
               </span>
             </button>
 
-            <div id="memoryCards" class="memory-cards" hidden>
-              <button class="gcard" type="button" aria-label="Open card one">
-                <span class="gcard-inner" aria-hidden="true">
-                  <span class="gcard-face gcard-front">
-                    <span class="gcard-kicker">To you</span>
-                    <span class="gcard-heading">Card 1</span>
-                    <span class="gcard-hint muted">Tap to open</span>
-                  </span>
-                  <span class="gcard-face gcard-inside">
-                    <span class="gcard-inside-title">A small memory</span>
-                    <span class="gcard-copy"
-                      >Replace this with a short note—one detail, one feeling, one moment.</span
-                    >
-                  </span>
-                </span>
+            <section id="cardsStage" class="cards-stage" hidden>
+              <p class="stage-instruction">Drag the cards to arrange them.</p>
+              <button id="resetCardsBtn" class="button reset-cards-btn" type="button">
+                Reset cards
               </button>
-
-              <button class="gcard" type="button" aria-label="Open card two">
-                <span class="gcard-inner" aria-hidden="true">
-                  <span class="gcard-face gcard-front">
-                    <span class="gcard-kicker">Always</span>
-                    <span class="gcard-heading">Card 2</span>
-                    <span class="gcard-hint muted">Tap to open</span>
-                  </span>
-                  <span class="gcard-face gcard-inside">
-                    <span class="gcard-inside-title">Something I adore</span>
-                    <span class="gcard-copy"
-                      >Write a few calm lines here. Keep it simple and true.</span
-                    >
-                  </span>
-                </span>
-              </button>
-
-              <button class="gcard" type="button" aria-label="Open card three">
-                <span class="gcard-inner" aria-hidden="true">
-                  <span class="gcard-face gcard-front">
-                    <span class="gcard-kicker">For us</span>
-                    <span class="gcard-heading">Card 3</span>
-                    <span class="gcard-hint muted">Tap to open</span>
-                  </span>
-                  <span class="gcard-face gcard-inside">
-                    <span class="gcard-inside-title">One promise</span>
-                    <span class="gcard-copy"
-                      >A tiny promise or wish for the year ahead.</span
-                    >
-                  </span>
-                </span>
-              </button>
-            </div>
+              <div id="cardsDesk" class="cards-desk" aria-label="Draggable memory cards"></div>
+            </section>
           </div>
         </div>
       </section>
