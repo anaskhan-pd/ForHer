@@ -113,20 +113,49 @@
           <h2>Some of my favorite songs</h2>
           <p>(all dedicated to you)</p>
 
-          <ul class="list">
-            <li class="reveal">
-              <img src="./assets/lyric1.jpg" alt="Lyrics for Khat" class="lyrics-image">
-              <audio id="song1" src="./assets/song1.mp3" preload="none" loop></audio>
-            </li>
-            <li class="reveal">
+          <div class="songs-carousel">
+            <div class="song-item" data-song-index="0">
+              <img src="./assets/lyric1.jpg" alt="Lyrics for song 1" class="lyrics-image">
+              <p class="song-description">these are my personal fav , all i imagine is you while hearing them.</p>
+              <div class="song-controls">
+                <button class="btn-play" type="button" aria-label="Play song 1">
+                  <span class="play-icon">▶</span>
+                </button>
+                <button class="btn-skip" type="button" aria-label="Skip to next song">Skip →</button>
+              </div>
+              <audio src="./assets/song1.mp3" preload="none"></audio>
+            </div>
+
+            <div class="song-item" data-song-index="1" hidden>
               <img src="./assets/lyric2.jpg" alt="Lyrics for song 2" class="lyrics-image">
-              <audio id="song2" src="./assets/song2.mp3" preload="none" loop></audio>
-            </li>
-            <li class="reveal">
+              <p class="song-description">these are my personal fav , all i imagine is you while hearing them.</p>
+              <div class="song-controls">
+                <button class="btn-play" type="button" aria-label="Play song 2">
+                  <span class="play-icon">▶</span>
+                </button>
+                <button class="btn-skip" type="button" aria-label="Skip to next song">Skip →</button>
+              </div>
+              <audio src="./assets/song2.mp3" preload="none"></audio>
+            </div>
+
+            <div class="song-item" data-song-index="2" hidden>
               <img src="./assets/lyric3.jpg" alt="Lyrics for song 3" class="lyrics-image">
-              <audio id="song3" src="./assets/song3.mp3" preload="none" loop></audio>
-            </li>
-          </ul>
+              <p class="song-description">these are my personal fav , all i imagine is you while hearing them.</p>
+              <div class="song-controls">
+                <button class="btn-play" type="button" aria-label="Play song 3">
+                  <span class="play-icon">▶</span>
+                </button>
+                <button class="btn-skip" type="button" aria-label="Skip to next song">Skip →</button>
+              </div>
+              <audio src="./assets/song3.mp3" preload="none"></audio>
+            </div>
+          </div>
+
+          <div class="song-indicators">
+            <button class="indicator" data-index="0" aria-label="Song 1" aria-pressed="true"></button>
+            <button class="indicator" data-index="1" aria-label="Song 2"></button>
+            <button class="indicator" data-index="2" aria-label="Song 3"></button>
+          </div>
         </div>
       </section>
 

@@ -117,22 +117,95 @@
     for (const el of revealEls) el.classList.add("is-visible");
   }
 
-  // Songs section audio playback
+  // Songs carousel with play and skip controls
   const songsSection = document.getElementById("songs");
-  const songAudios = songsSection ? Array.from(songsSection.querySelectorAll("audio")) : [];
-  if (!prefersReducedMotion && "IntersectionObserver" in window && songAudios.length) {
+  const songCarousel = songsSection?.querySelector(".songs-carousel");
+  const songItems = songCarousel ? Array.from(songCarousel.querySelectorAll(".song-item")) : [];
+  const indicators = songsSection?.querySelectorAll(".indicator");
+  let currentSongIndex = 0;
+  let currentAudio = null;
+
+  const showSong = (index) => {
+    if (index < 0 || index >= songItems.length) return;
+    
+    // Stop current audio
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+    }
+
+    // Hide all songs
+    songItems.forEach((item) => {
+      item.hidden = true;
+    });
+
+    // Show selected song
+    songItems[index].hidden = false;
+    currentSongIndex = index;
+    currentAudio = songItems[index].querySelector("audio");
+
+    // Update indicators
+    indicators?.forEach((indicator, i) => {
+      indicator.setAttribute("aria-pressed", i === index ? "true" : "false");
+    });
+  };
+
+  // Setup play buttons
+  songItems.forEach((item, index) => {
+    const playBtn = item.querySelector(".btn-play");
+    const skipBtn = item.querySelector(".btn-skip");
+    const audio = item.querySelector("audio");
+
+    playBtn?.addEventListener("click", () => {
+      if (audio.paused) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        playBtn.classList.add("playing");
+      } else {
+        audio.pause();
+        playBtn.classList.remove("playing");
+      }
+    });
+
+    skipBtn?.addEventListener("click", () => {
+      const nextIndex = (index + 1) % songItems.length;
+      showSong(nextIndex);
+    });
+
+    audio?.addEventListener("ended", () => {
+      playBtn.classList.remove("playing");
+    });
+
+    audio?.addEventListener("play", () => {
+      playBtn.classList.add("playing");
+    });
+
+    audio?.addEventListener("pause", () => {
+      playBtn.classList.remove("playing");
+    });
+  });
+
+  // Setup indicator buttons
+  indicators?.forEach((indicator) => {
+    indicator.addEventListener("click", () => {
+      const idx = parseInt(indicator.dataset.index, 10);
+      showSong(idx);
+    });
+  });
+
+  // Stop audio when leaving section
+  if (!prefersReducedMotion && "IntersectionObserver" in window && songItems.length) {
     const songsObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
-            // Play all songs when section is visible
-            songAudios.forEach((audio) => {
-              audio.currentTime = 0; // Reset to start, or set to specific time if needed
-              audio.play().catch(() => {}); // Ignore play errors (e.g., user interaction required)
+          if (!entry.isIntersecting) {
+            songItems.forEach((item) => {
+              const audio = item.querySelector("audio");
+              if (audio) {
+                audio.pause();
+                audio.currentTime = 0;
+              }
             });
-          } else {
-            // Pause when not visible
-            songAudios.forEach((audio) => audio.pause());
           }
         }
       },
