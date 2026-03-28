@@ -89,8 +89,8 @@ body {
   bottom: -4vh;
   font-size: var(--s);
   line-height: 1;
-  color: rgba(214, 120, 140, 0.22);
-  text-shadow: 0 0 18px rgba(248, 196, 200, 0.35);
+  color: rgba(214, 120, 140, 0.6);
+  text-shadow: 0 0 18px rgba(248, 196, 200, 0.7);
   animation: heartPop var(--dur) ease-in-out infinite;
   animation-delay: var(--delay);
   will-change: transform, opacity;
@@ -107,7 +107,7 @@ body {
     opacity: 0;
   }
   8% {
-    opacity: 0.55;
+    opacity: 0.8;
   }
   100% {
     transform: translate3d(calc(var(--drift, 12px)), -105vh, 0) scale(1);
@@ -414,6 +414,7 @@ p {
 
 .reset-cards-btn {
   justify-self: center;
+  margin-top: 20px;
 }
 
 .reset-cards-btn:focus-visible {
@@ -809,6 +810,21 @@ p {
   padding-left: 18px;
   display: grid;
   gap: 8px;
+}
+
+.lyrics-image {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.roses-image {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin-bottom: 16px;
 }
 
 .label {

@@ -117,6 +117,30 @@
     for (const el of revealEls) el.classList.add("is-visible");
   }
 
+  // Songs section audio playback
+  const songsSection = document.getElementById("songs");
+  const songAudios = songsSection ? Array.from(songsSection.querySelectorAll("audio")) : [];
+  if (!prefersReducedMotion && "IntersectionObserver" in window && songAudios.length) {
+    const songsObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            // Play all songs when section is visible
+            songAudios.forEach((audio) => {
+              audio.currentTime = 0; // Reset to start, or set to specific time if needed
+              audio.play().catch(() => {}); // Ignore play errors (e.g., user interaction required)
+            });
+          } else {
+            // Pause when not visible
+            songAudios.forEach((audio) => audio.pause());
+          }
+        }
+      },
+      { root: null, threshold: 0.5, rootMargin: "0px 0px -10% 0px" },
+    );
+    songsObserver.observe(songsSection);
+  }
+
   const envelope = document.getElementById("envelope");
   const startBtn = document.getElementById("startBtn");
   const nextSection = document.getElementById("beginning");
