@@ -10,7 +10,7 @@
   --container: 860px;
   --pad: 20px;
   /* Clean headings + playful emotional body copy */
-  --heading: "Playfair Display", ui-serif, Georgia, "Times New Roman", serif;
+  --heading: "Emilys Candy", cursive;
   --emotion: "DynaPuff", system-ui, sans-serif;
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-gentle: cubic-bezier(0.2, 0.8, 0.2, 1);
